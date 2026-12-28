@@ -2,8 +2,8 @@
   {"id": 1001, "name": "SYN port scan", "severity": "medium", "protocol": "TCP", "flags": "S", "count": 20, "seconds": 10, "distinct_ports": true},
   {"id": 1002, "name": "XMAS scan packet", "severity": "medium", "protocol": "TCP", "flags": "FPU"},
   {"id": 1003, "name": "Repeated SSH connections", "severity": "high", "protocol": "TCP", "dst_port": 22, "flags": "S", "count": 10, "seconds": 60},
-  {"id": 1004, "name": "Path traversal in HTTP request", "severity": "high", "protocol": "TCP", "dst_port": 80, "content": "../../"},
-  {"id": 1005, "name": "SQL injection pattern in HTTP request", "severity": "high", "protocol": "TCP", "dst_port": 80, "content": "union+select"},
+  {"id": 1004, "name": "Path traversal in HTTP request", "severity": "high", "protocol": "TCP", "dst_port": 80, "content": "../../", "url_decode": true},
+  {"id": 1005, "name": "SQL injection pattern in HTTP request", "severity": "high", "protocol": "TCP", "dst_port": 80, "content": "union select", "url_decode": true},
   {"id": 1006, "name": "Telnet connection", "severity": "low", "protocol": "TCP", "dst_port": 23, "flags": "S"},
   {"id": 1007, "name": "ICMP flood", "severity": "medium", "protocol": "ICMP", "count": 100, "seconds": 5}
 ]

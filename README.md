@@ -75,6 +75,7 @@ networkids capture.pcap --rules config/rules.json --log alerts.jsonl --min-sever
 | `dst_port`, `flags`, `content` | Optional conditions. `content` ignores case |
 | `count`, `seconds` | Matching packets needed within this time |
 | `distinct_ports` | Count different ports instead of packets |
+| `url_decode` | Undo URL encoding before looking for `content` |
 
 ### Anomaly detection
 
@@ -104,7 +105,7 @@ The included sample is made up by `examples/make_sample.py` and has five planted
 
 - Offline only, so it is not a replacement for Suricata or Snort
 - Content inside encrypted traffic cannot be seen
-- A pattern split across packets or written in another encoding is missed
+- A pattern split across packets is missed. So are SQL comments and variations such as `union all select`
 - Attack traffic during the first windows is learned as normal
 - Tested on made-up data only
 
@@ -118,6 +119,10 @@ The included sample is made up by `examples/make_sample.py` and has five planted
 ```
 python -m unittest discover tests
 ```
+
+## Interview preparation
+
+A beginner-friendly explanation of the code is in [INTERVIEW_PREPARATION.md](INTERVIEW_PREPARATION.md).
 
 ## Ethical and legal notice
 

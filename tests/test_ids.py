@@ -59,6 +59,23 @@ class SignatureTest(unittest.TestCase):
         self.assertEqual(len(self.run_rule(rule, [packet(0), packet(30), packet(61)])), 2)
 
 
+class AuditRegressionTest(unittest.TestCase):
+    """Bugs found in the December 2026 audit."""
+
+    def test_encoded_attacks_are_found(self):
+        rules = load_rules(RULES)
+        for request in (b"GET /..%2f..%2fetc", b"GET /%2e%2e/%2e%2e/etc", b"GET /%252e%252e/%252e%252e/etc",
+                        b"GET /?id=1%20union%20select", b"GET /?id=1 UNION SELECT 1", b"GET /?id=1+union++select"):
+            with self.subTest(request):
+                self.assertEqual(len(list(detect([packet(payload=request, flags="PA")], rules))), 1)
+
+    def test_old_state_is_forgotten(self):
+        detector = SignatureDetector([Rule(1, "x", "low", "TCP", count=5, seconds=10)])
+        for i in range(5000):
+            list(detector.check(packet(time=i / 10, src=str(i))))
+        self.assertLess(len(detector._hits), 1500)
+
+
 class AnomalyTest(unittest.TestCase):
     def alerts(self, counts):
         detector = RateAnomalyDetector()
@@ -80,7 +97,8 @@ class RuleFileTest(unittest.TestCase):
         good = {"id": 1, "name": "x", "severity": "low", "protocol": "TCP"}
         cases = ["{", "[]", "[1]", json.dumps([good, good])]
         cases += [json.dumps([good | change]) for change in
-                  ({"severity": "huge"}, {"typo": 1}, {"count": 5}, {"count": "5"}, {"content": 5})]
+                  ({"severity": "huge"}, {"typo": 1}, {"count": 5}, {"count": "5"}, {"content": 5}, {"count": True},
+                   {"dst_port": "80"}, {"dst_port": 99999}, {"flags": "s"}, {"content": ""}, {"distinct_ports": "no"})]
         for text in cases:
             with self.subTest(text), tempfile.TemporaryDirectory() as folder:
                 path = Path(folder) / "rules.json"

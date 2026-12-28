@@ -30,8 +30,21 @@ class SignatureDetector:
         self.quiet_seconds = quiet_seconds
         self._hits: defaultdict[tuple[int, str, str], deque[tuple[float, int | None]]] = defaultdict(deque)
         self._last_alert: dict[tuple[int, str, str], float] = {}
+        self._longest = max([quiet_seconds, *(rule.seconds for rule in rules)])
+        self._next_cleanup = -math.inf
+
+    def _forget_old(self, now: float) -> None:
+        """Drop expired state, so a flood of fake addresses cannot fill the memory forever."""
+        if now < self._next_cleanup:
+            return
+        self._next_cleanup = now + 10
+        for key in [k for k, hits in self._hits.items() if not hits or now - hits[-1][0] > self._longest]:
+            del self._hits[key]
+        for key in [k for k, time in self._last_alert.items() if now - time > self.quiet_seconds]:
+            del self._last_alert[key]
 
     def check(self, packet: Packet) -> Iterator[Alert]:
+        self._forget_old(packet.time)
         for rule in self.rules:
             if not rule.matches(packet):
                 continue
@@ -88,6 +101,9 @@ class RateAnomalyDetector:
                 yield Alert(end, "anomaly", 0, "Unusual traffic rate", "medium", src, "",
                             f"{count} packets in {self.window:g}s, usual is about {mean:.0f}")
                 self._stats[src] = (seen + 1, mean, variance)  # do not learn from the spike
+                continue
+            if count == 0 and mean < 1:
+                self._stats.pop(src, None)  # forget hosts that have gone quiet
                 continue
             change = count - mean
             self._stats[src] = (seen + 1, mean + 0.2 * change, 0.8 * (variance + 0.2 * change * change))
